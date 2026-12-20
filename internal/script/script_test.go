@@ -58,6 +58,25 @@ func TestValidateNegativeReorderDelayMessage(t *testing.T) {
 	}
 }
 
+func TestMaxDurationMsRejectsNegativeAndKeepsZero(t *testing.T) {
+	negative := validScenario()
+	negative.MaxDurationMs = -1
+	err := negative.Validate()
+	if err == nil {
+		t.Fatal("expected a load error for a negative duration")
+	}
+	if got, want := err.Error(), "scenario: max_duration_ms must be >= 0"; got != want {
+		t.Fatalf("error %q, want %q", got, want)
+	}
+
+	// README: 0 means the run is unbounded, not an error.
+	zero := validScenario()
+	zero.MaxDurationMs = 0
+	if err := zero.Validate(); err != nil {
+		t.Fatalf("zero duration rejected: %v", err)
+	}
+}
+
 func TestStallThresholdDefault(t *testing.T) {
 	s := validScenario()
 	if got := s.StallThreshold(); got != DefaultStallThresholdMs {

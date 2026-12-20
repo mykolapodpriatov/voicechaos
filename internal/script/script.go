@@ -108,6 +108,10 @@ func (s *Scenario) Validate() error {
 	if s.Agent.FramesPerTurn <= 0 {
 		return errors.New("scenario: agent.frames_per_turn must be > 0")
 	}
+	// 0 is unbounded. A negative bound is not a duration.
+	if s.MaxDurationMs < 0 {
+		return errors.New("scenario: max_duration_ms must be >= 0")
+	}
 	if err := validateProfile(s.Profile); err != nil {
 		return err
 	}
