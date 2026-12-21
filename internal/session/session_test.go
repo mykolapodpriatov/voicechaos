@@ -84,6 +84,27 @@ func TestStallingAgentRecordsStall(t *testing.T) {
 	}
 }
 
+func TestStallsExcludeSilenceBetweenTurns(t *testing.T) {
+	sc := baseScenario()
+	sc.Script.Turns = []script.CallerTurn{
+		{AtMs: 0, DurMs: 40, PayloadLen: 160},
+		{AtMs: 2000, DurMs: 40, PayloadLen: 160},
+	}
+
+	// The long pause between replies exceeds the threshold but is not a stall.
+	if m := runOne(t, sc); m.StallCount != 0 || m.StallMs != 0 {
+		t.Fatalf("silence between turns: got %d stalls (%dms), want none", m.StallCount, m.StallMs)
+	}
+
+	// Delay one frame in each reply. A gap includes the normal frame interval.
+	sc.Agent.StallBeforeFrame = 5
+	sc.Agent.StallMs = 200
+	wantMs := 2 * int64(sc.Agent.FrameMs+sc.Agent.StallMs)
+	if m := runOne(t, sc); m.StallCount != 2 || m.StallMs != wantMs {
+		t.Fatalf("within turns: got %d stalls (%dms), want 2 (%dms)", m.StallCount, m.StallMs, wantMs)
+	}
+}
+
 // TestNoBargeInNoTimeToStop: a turn with no barge-in records no time-to-stop.
 func TestNoBargeInNoTimeToStop(t *testing.T) {
 	sc := baseScenario()
