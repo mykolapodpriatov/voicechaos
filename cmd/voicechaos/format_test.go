@@ -251,6 +251,27 @@ func TestCompareSupportsTheSameFormats(t *testing.T) {
 	}
 }
 
+func TestCompareTimeToStopBudgetBoundary(t *testing.T) {
+	dir := t.TempDir()
+	base := writeReportJSON(t, dir, "base.json", 100)
+	atLimit := writeReportJSON(t, dir, "at-limit.json", 125)
+	overLimit := writeReportJSON(t, dir, "over-limit.json", 126)
+	budget := filepath.Join(dir, "budget.json")
+	if err := os.WriteFile(budget, []byte(`{"max_time_to_stop_regression_pct":25}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	code, _, stderr := captureRun(t, "compare", base, atLimit, "--budget", budget)
+	if code != 0 {
+		t.Fatalf("at the 125ms limit: exit %d, want 0; stderr = %q", code, stderr)
+	}
+
+	code, _, stderr = captureRun(t, "compare", base, overLimit, "--budget", budget)
+	if code != 1 || !strings.Contains(stderr, "p95 time-to-stop") {
+		t.Fatalf("1ms over the limit: want exit 1 and p95 time-to-stop diagnostic, got %d, %q", code, stderr)
+	}
+}
+
 func TestCompareTextSaysNoMetricWorsenedWithoutABudget(t *testing.T) {
 	null := devNull(t)
 	dir := t.TempDir()
